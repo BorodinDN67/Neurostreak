@@ -1,19 +1,19 @@
 meta:
-  exp_name: 'FFT&CWT_all_data'
+  exp_name: 'FFT&CWT / all data / Neurostreak datasplit'
 optimizer:
   lr: 1e-3
-  epochs: 2
+  epochs: 5
 scheduler:
-  gamma: 0.7
+  gamma: 0.5
   step_size: 1
 dataloader:
   batch_size: 128
   shuffle: True
-  num_workers: 4
+  num_workers: 6
 process:
   train_size: 0.85
   val_size: 0.15
 checkpoint:
   model_id: m-2a462234f8024743a79c68c9a13bdf7b
-  run_id: None
-  epoch: 0
+  run_id: ce9d136490494d4e918ef71d605167de
+  epoch: 002

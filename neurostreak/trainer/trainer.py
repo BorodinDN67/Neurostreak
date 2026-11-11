@@ -13,18 +13,21 @@ class TrainerNeuroStreak:
         self,
         epochs,
         start_epoch = 0,
-        global_step = 0
+        global_step = 0,
+        ema_alpha = 0.1
     ):
         self.epochs = epochs
         self.checkpoint_path = 'checkpoints_lol'
         self.start_epoch = start_epoch
         self.global_step = global_step
+        self.ema_alpha = ema_alpha
 
     def fit(self,model, train_dataloader, val_dataloader, loss, optimizer, scheduler=None):
         logger.info(f"Начали обучение на {self.epochs} эпохах")
         device = next(model.parameters()).device
         validation_results = []
         step_for_logs = self.global_step
+        ema_loss_block = None
         debug_stats = []
 
         for epoch in range(self.start_epoch, self.epochs):
@@ -102,6 +105,14 @@ class TrainerNeuroStreak:
                     avg_grad = np.mean([s["grad"] for s in debug_stats])
                     max_grad = max(s["grad"] for s in debug_stats)
 
+                    if ema_loss_block is None:
+                        ema_loss_block = avg_loss
+                    else:
+                        ema_loss_block = self.ema_alpha * avg_loss + (1 - self.ema_alpha) * ema_loss_block
+
+
+
+
                     prob_mean = sum(s["prob_sum"] for s in debug_stats) / n
                     prob_sq_mean = sum(s["prob_sq_sum"] for s in debug_stats) / n
                     prob_std = max(prob_sq_mean - prob_mean ** 2, 0.0) ** 0.5
@@ -138,6 +149,7 @@ class TrainerNeuroStreak:
                         "train/prob_std": prob_std,
                         "train/positive_ratio": n_pos / n,
                         "train/lr": optimizer.param_groups[0]["lr"],
+                        "train/loss_ema_block": float(ema_loss_block),
                     }
 
                     if pos_prob is not None:
@@ -158,12 +170,10 @@ class TrainerNeuroStreak:
                         f"\n  Negative prob:  {neg_prob if neg_prob is not None else 'N/A'}"
                         f"\n  Positive ratio: {n_pos / n:.4f}"
                         f"\n  LR:             {metrics['train/lr']:.8f}"
+                        f"\n  Loss EMA:       {ema_loss_block:.6f}"
                     )
 
                     debug_stats.clear()
-
-                step_for_logs += 1
-
 
             metrics = self.validation(model = model,val_loader = val_dataloader, threshold=0.5, epoch=epoch)
             mlflow.log_param("threshold", metrics['threshold'])
@@ -172,13 +182,13 @@ class TrainerNeuroStreak:
                 step=epoch
             )
             validation_results.append(metrics)
-            self.save_checkpoint(model, epoch = epoch, validation_result = validation_results, global_step = step_for_logs)
+            self.save_checkpoint(model, epoch = epoch, validation_result = validation_results, global_step = step_for_logs, optimizer=optimizer, scheduler=scheduler)
             logger.success(f'Обучение закончено и веса сохранены в артефактах')
             debug_stats.clear()
             if scheduler is not None:
                 scheduler.step()
 
-    def save_checkpoint(self, model, optimizer=None, scheduler=None,epoch=None, filename_user=None, validation_result=None, config_trainer=None, global_step = None):
+    def save_checkpoint(self, model, optimizer, scheduler=None,epoch=None, filename_user=None, validation_result=None, config_trainer=None, global_step = None):
         # --- локальный полный чекпоинт ---
         path = Path(__file__).parent.parent.parent / Path(self.checkpoint_path)
         path.mkdir(parents=True, exist_ok=True)

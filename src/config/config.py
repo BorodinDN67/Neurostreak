@@ -80,8 +80,8 @@ class Config:
         epoch = self.epoch
         run_id = self.run_id
 
-        mlflow_path = path / run_id / 'checkpoints' / f'epoch_{epoch}'
-        checkpoint = mlflow.pytorch.load_state_dict(mlflow_path)
+        mlflow_path = path / run_id / 'artifacts' / 'checkpoints' / f'epoch_{str(epoch).zfill(3)}'
+        checkpoint = mlflow.pytorch.load_state_dict(str(mlflow_path), weights_only = False )
         model.load_state_dict(checkpoint['model'])
         optimizer.load_state_dict(checkpoint['optimizer'])
 

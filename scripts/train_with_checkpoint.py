@@ -50,11 +50,11 @@ def main():
     model_config = config.config
 
     mlflow.set_experiment("NeuroStreak_FFT_&_CWT_1_0")
-    RUN_ID = train_config.RUN_ID
+    RUN_ID = train_config['checkpoint']['run_id']
 
     with mlflow.start_run(run_name=config.exp_name, run_id=RUN_ID):
-        mlflow.log_params(flatten_dict(train_config))
-        mlflow.log_params(flatten_dict(model_config))
+        # mlflow.log_params(flatten_dict(train_config))
+        # mlflow.log_params(flatten_dict(model_config))
 
         # Получение основных объектов и модели; загрузка чекпоинта
         model = config.get_model_from_config().to('cuda')

@@ -58,14 +58,14 @@ def tracked_train():
 
         train_dataloader, validation_dataloader, test_dataloader = split_dataset(
             dataset=dataset,
-            train_scheme = CONFIG_DATA_PATH / 'test_config.yaml',
+            train_scheme = CONFIG_DATA_PATH / 'train_config.yaml',
             validation_scheme= CONFIG_DATA_PATH / 'valid_config.yaml',
             test_scheme= CONFIG_DATA_PATH / 'test_config.yaml',
             config_dl = config
         )
 
         pos_weights = torch.tensor(
-            [1.5],
+            [6.6],
             dtype=torch.float32,
             device='cuda'
         )
