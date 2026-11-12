@@ -43,12 +43,13 @@ class NeuroStreakEmbeddingGPU(nn.Module):
             max_amp: int = 100,
             step: float = 1,
             width: float =1.0,
-            act: str ='silu'
+            act: str ='silu',
+            offline: bool = False
         ):
         super().__init__()
 
         self.spectral_embedding_block = FDEmbeddingBlock(width=width, act=act )
-        self.wavelet_amplitude_embedding_block = WaveletEmbeddingBlockGPU(wavelet=wavelet, max_amp=max_amp, step=step)
+        self.wavelet_amplitude_embedding_block = WaveletEmbeddingBlockGPU(wavelet=wavelet, max_amp=max_amp, step=step, offline = offline)
 
     def forward(self, template, signal):
         spectral_signal = self.spectral_embedding_block(signal)

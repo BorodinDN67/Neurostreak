@@ -60,6 +60,7 @@ class Config:
             max_amp= self.embedding['max_amp'],
             step = self.embedding['step'],
             wavelet = self.embedding['wavelet'],
+            offline = self.embedding['offline']
         )
         # embedding = NeuroStreakEmbeddingGPU(
         #     wavelet= self.embedding['wavelet'],

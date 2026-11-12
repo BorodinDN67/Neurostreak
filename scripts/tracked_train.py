@@ -2,6 +2,7 @@ import random
 
 import mlflow
 import mlflow.pytorch
+
 from src.config.config import Config, flatten_dict
 from pathlib import Path
 from torch.utils.data import DataLoader, ConcatDataset
@@ -11,7 +12,7 @@ from torch.utils.data import random_split
 from loguru import logger
 from src.config.config import Config
 from neurostreak.trainer import TrainerNeuroStreak
-from neurostreak.dataset import NeuroStreakDataset, NeuroStreakConcatDataset, split_dataset
+from neurostreak.dataset import NeuroStreakConcatDataset, split_dataset, NeuroStreakConcatDatasetOffline
 import torch
 import torch.optim as optim
 import numpy as np
@@ -27,6 +28,14 @@ DATASET_PATHS =[
     PROJECT_ROOT / Path('data/clean_water_13m'),
     PROJECT_ROOT / Path('data/clean_water_15m'),
     PROJECT_ROOT / Path('data/clean_water_20m'),
+]
+#Пожалуйста, пока что важно в порядке возрастания их заполнять ((
+
+DATASET_CWT_PATHS= [
+    Path('E:\\data') / 'clean_water_10m_cwt_offline',
+    Path('E:\\data') / 'clean_water_13m_cwt_offline',
+    Path('E:\\data') / 'clean_water_15m_cwt_offline',
+    Path('E:\\data') / 'clean_water_20m_cwt_offline',
 ]
 CONFIG_DATA_PATH = PROJECT_ROOT / 'data'
 
@@ -53,8 +62,11 @@ def tracked_train():
 
         #Получение основных объектов и модели
         model = config.get_model_from_config().to('cuda')
-        dataset = NeuroStreakConcatDataset(DATASET_PATHS)
-
+        offline = config.embedding['offline']
+        if offline:
+            dataset = NeuroStreakConcatDatasetOffline(root_dirs= DATASET_PATHS, root_cwt_dir= DATASET_CWT_PATHS)
+        else:
+            dataset = NeuroStreakConcatDataset(root_dirs = DATASET_PATHS)
 
         train_dataloader, validation_dataloader, test_dataloader = split_dataset(
             dataset=dataset,

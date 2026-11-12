@@ -159,24 +159,29 @@ class WaveletEmbeddingBlockGPU(nn.Module):
         wavelet: str = 'gaus1',
         max_amp: int = 100,
         step: float = 1,
+        offline: bool = False,
     ):
         super().__init__()
         self.max_amp = max_amp
         self.step = step
         self.wavelet = wavelet
         self.scales = np.arange(1,self.max_amp, self.step)
+        self.offline = offline
 
     def forward(
         self,
         signal: np.ndarray | torch.Tensor,
     ):
-        lenght = signal.shape[-1]
+        if self.offline:
+            return signal.to(dtype=signal.dtype, device=signal.device)
+        else:
+            lenght = signal.shape[-1]
 
-        signal_3 = torch.cat([signal,signal,signal], dim=-1)
-        coef, freqs = ptwt.cwt(signal_3, self.scales, wavelet= self.wavelet)
-        coef = coef[:,:,len(signal[0]):2 * len(signal[0]) ]
-        coef = coef.permute(1,0,2)
-        return coef.to(dtype=signal.dtype, device=signal.device)
+            signal_3 = torch.cat([signal,signal,signal], dim=-1)
+            coef, freqs = ptwt.cwt(signal_3, self.scales, wavelet= self.wavelet)
+            coef = coef[:,:,len(signal[0]):2 * len(signal[0]) ]
+            coef = coef.permute(1,0,2)
+            return coef.to(dtype=signal.dtype, device=signal.device)
 
 class DiffusionEmbedding(nn.Module):
 
