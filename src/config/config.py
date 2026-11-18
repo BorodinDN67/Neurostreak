@@ -1,8 +1,9 @@
 import pathlib
 import yaml
+import mlflow
 
 from neurostreak.model import NeurostreakArch
-from neurostreak.model import NeuroStreakHead, NeuroStreakBackbone, NeuroStreakEmbedding
+from neurostreak.model import NeuroStreakHead, NeuroStreakBackbone, NeuroStreakEmbedding, NeuroStreakEmbeddingGPU
 from torch.utils.data import DataLoader
 
 
@@ -47,43 +48,58 @@ class Config:
         )
 
         backbone = NeuroStreakBackbone(
-            hidden_2d_dim_1 = self.backbone['hidden_2d_dim_1'],
-            hidden_2d_dim_2= self.backbone['hidden_2d_dim_2'],
-            kernel_size=self.backbone['kernel_size'],
-            padding=self.backbone['padding'],
+            hidden_dim = self.backbone['hidden_dim'],
             num_heads=self.backbone['num_heads'],
-            embed_dim=self.backbone['embed_dim'],
             depth=self.backbone['depth'],
-            max_pool_kernel_size_1=self.backbone['max_pool_kernel_size_1'],
-            max_pool_stride_1=self.backbone['max_pool_stride_1'],
-            max_pool_kernel_size_2=self.backbone['max_pool_kernel_size_2'],
-            max_pool_stride_2=self.backbone['max_pool_stride_2'],
-            max_pool_kernel_size_3=self.backbone['max_pool_kernel_size_3'],
-            max_pool_stride_3=self.backbone['max_pool_stride_3'],
-            num_scales=self.backbone['num_scales']
         )
 
 
 
 
-        embedding = NeuroStreakEmbedding(
+        embedding = NeuroStreakEmbeddingGPU(
             max_amp= self.embedding['max_amp'],
             step = self.embedding['step'],
             wavelet = self.embedding['wavelet'],
+            offline = self.embedding['offline']
         )
-
-
+        # embedding = NeuroStreakEmbeddingGPU(
+        #     wavelet= self.embedding['wavelet'],
+        #     mu = self.embedding['mu'],
+        #     fs = float(self.embedding['fs']),
+        #     nv = self.embedding['nv']
+        # )
 
         model = NeurostreakArch(head = head,backbone =  backbone,embedding =  embedding,config =  self.config)
         return model
+    def get_chechpoint(
+        self,
+        path: str | pathlib.Path,
+        model,
+        optimizer,
+        scheduler = None,
+    ):
+        epoch = self.epoch
+        run_id = self.run_id
+
+        mlflow_path = path / run_id / 'artifacts' / 'checkpoints' / f'epoch_{str(epoch).zfill(3)}'
+        checkpoint = mlflow.pytorch.load_state_dict(str(mlflow_path), weights_only = False )
+        model.load_state_dict(checkpoint['model'])
+        optimizer.load_state_dict(checkpoint['optimizer'])
+
+        start_epoch = checkpoint['epoch'] + 1
+        global_step = checkpoint['global_step'] + 1
+        if scheduler is not None:
+            scheduler.load_state_dict(checkpoint['scheduler'])
+        return start_epoch, global_step
+
     def get_optimizer_from_config(self, optimizer, model):
         return optimizer(model.parameters(), lr = float(self.lr))
 
     def get_scheduler_from_config(self, scheduler, optimizer):
         return scheduler(optimizer, gamma = float(self.gamma), step_size = int(self.step_size))
 
-    def get_trainer_from_config(self, trainer):
-        return trainer(self.epochs,self.checkpoint_path )
+    def get_trainer_from_config(self, trainer, start_epoch = 0, global_step = 0):
+        return trainer(self.epochs, start_epoch = start_epoch, global_step = global_step)
 
     def get_dataloaders_from_config(self, dataset):
         return DataLoader(
@@ -91,3 +107,14 @@ class Config:
             batch_size = self.batch_size,
             shuffle = self.shuffle,
         )
+
+def flatten_dict(d, parent_key="", sep="."):
+    items = {}
+    for k, v in d.items():
+        new_key = f"{parent_key}{sep}{k}" if parent_key else k
+        if isinstance(v, dict):
+            items.update(flatten_dict(v, new_key, sep=sep))
+        else:
+            items[new_key] = v
+    return items
+
