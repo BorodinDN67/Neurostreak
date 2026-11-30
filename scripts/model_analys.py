@@ -3,7 +3,7 @@ from openpyxl.styles.builtins import output
 from torch.profiler import profile, ProfilerActivity
 from src.config.config import Config
 from neurostreak.trainer import TrainerNeuroStreak
-from neurostreak.dataset import NeuroStreakDataset
+from neurostreak.dataset import NeuroStreakConcatDatasetOffline, split_dataset
 from pathlib import Path
 import torch.nn as nn
 from torch.utils.data import random_split, DataLoader
@@ -13,17 +13,18 @@ from torch.optim.lr_scheduler import StepLR
 
 CURRENT_ROOT = Path(__file__).resolve()
 PROJECT_ROOT = CURRENT_ROOT.parent.parent
+CONFIG_DATA_PATH = PROJECT_ROOT / 'data'
 CONFIG_PATH = PROJECT_ROOT /  Path('src/config/config.yaml')
 CONFIG_TRAIN = PROJECT_ROOT /  Path('src/config/config_train.yaml')
 DATASET_PATH = PROJECT_ROOT / Path('data/clean_water_20m')
-
+DATASET_CWT_PATHS= Path('E:\\data') / 'clean_water_20m_cwt_offline'
 config = Config()
 config.load_model_config(CONFIG_PATH)
 config.load_train_config(CONFIG_TRAIN)
 model = config.get_model_from_config()
 model = model.to(device = 'cuda')
 loss = nn.BCEWithLogitsLoss()
-dataset = NeuroStreakDataset(DATASET_PATH)
+dataset = NeuroStreakConcatDatasetOffline(root_dirs = DATASET_PATH, root_cwt_dir= DATASET_CWT_PATHS)
 train_dataset, val_dataset = random_split(
     dataset,
 [
@@ -31,9 +32,13 @@ train_dataset, val_dataset = random_split(
         len(dataset) - int(len(dataset) * config.train_size)
     ]
 )
-train_dataloader = DataLoader(dataset=train_dataset, batch_size=32, shuffle=True, num_workers=0, pin_memory=True)
-val_dataloader = DataLoader(dataset=val_dataset, batch_size=32, shuffle=False, num_workers=0)
-
+train_dataloader, validation_dataloader, test_dataloader = split_dataset(
+    dataset=dataset,
+    train_scheme=CONFIG_DATA_PATH / 'train_config.yaml',
+    validation_scheme=CONFIG_DATA_PATH / 'valid_config.yaml',
+    test_scheme=CONFIG_DATA_PATH / 'test_config.yaml',
+    config_dl=config
+)
 optimizer = config.get_optimizer_from_config(optim.Adam, model)
 scheduler = config.get_scheduler_from_config(StepLR, optimizer)
 trainer = config.get_trainer_from_config(TrainerNeuroStreak)

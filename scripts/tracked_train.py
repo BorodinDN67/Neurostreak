@@ -32,10 +32,10 @@ DATASET_PATHS =[
 #Пожалуйста, пока что важно в порядке возрастания их заполнять ((
 
 DATASET_CWT_PATHS= [
-    Path('E:\\data') / 'clean_water_10m_cwt_offline',
-    Path('E:\\data') / 'clean_water_13m_cwt_offline',
-    Path('E:\\data') / 'clean_water_15m_cwt_offline',
-    Path('E:\\data') / 'clean_water_20m_cwt_offline',
+    Path('C:\\Users\\supervisor.LTCPC-280426-01\\PycharmProjects\\NeuroStreak\\data\\CWT_OFFLINE') / 'clean_water_10m_cwt_offline',
+    Path('C:\\Users\\supervisor.LTCPC-280426-01\\PycharmProjects\\NeuroStreak\\data\\CWT_OFFLINE') / 'clean_water_13m_cwt_offline',
+    Path('C:\\Users\\supervisor.LTCPC-280426-01\\PycharmProjects\\NeuroStreak\\data\\CWT_OFFLINE') / 'clean_water_15m_cwt_offline',
+    Path('C:\\Users\\supervisor.LTCPC-280426-01\\PycharmProjects\\NeuroStreak\\data\\CWT_OFFLINE') / 'clean_water_20m_cwt_offline',
 ]
 CONFIG_DATA_PATH = PROJECT_ROOT / 'data'
 

@@ -97,7 +97,7 @@ class NeuroStreakConcatDataset(Dataset):
         return dataset.__getitem__(idx)
 
 class NeuroStreakDatasetOffline(Dataset):
-    def __init__(self, root_dir, root_cwt_dir, groundtruth = True, cash = False   ):
+    def __init__(self, root_dir, root_cwt_dir, groundtruth = True, cash = False,   ):
         super().__init__()
         self.root_dir = Path(root_dir)
         self.image_path = Path(root_cwt_dir)
@@ -112,47 +112,70 @@ class NeuroStreakDatasetOffline(Dataset):
         self.template_len = 1024
         self.cash = cash
 
+
+        offset = {
+            "clean_water_10m": 1260,
+            "clean_water_13m": 1240,
+            "clean_water_15m": 1230,
+            "clean_water_20m": 1190,
+        }
+        for name in ["clean_water_10m", "clean_water_20m", "clean_water_13m", "clean_water_15m"]:
+            if name == self.root_dir.name:
+                self.train_shift = offset[name]
+                break
+
+
     def __len__(self):
         return self.len * self.dim
 
-    def image(self, idx):
-        if self.cash:
-            if idx in self.cashe:
-                return self.cashe[idx]
-            else:
-                filename = idx + '.pt'
-                img = torch.load(self.image_path /filename)
-                self.cashe[idx] = img
-                return self.cashe[idx]
-        else:
-            filename = idx + '.pt'
-            return torch.load(self.image_path / filename)
+#нкапсулируем логику подгрузки данных
+    def image(self, idx, row):
+
+        filename = idx + '.tif'
+        img = np.array(Image.open(self.root_dir / 'data' / filename))
+
+        signal = img[row]
+        signal = torch.tensor(signal).to(dtype=torch.float32)
+
+        filename = idx + '.npy'
+        cwt_signal = np.load(self.image_path / filename, mmap_mode='r')[:,row - self.train_shift,:]
+        cwt_signal = torch.tensor(cwt_signal).to(dtype=torch.float32)
+        return signal, cwt_signal
+
+
+#инкапсулируем логику загрузки опорного сигнала
+    def load_template(self):
+        template = np.load(self.template_path)
+        template = np.pad(template, (0, self.template_len - len(template)), constant_values=np.mean(template),
+                          mode='constant')
+
+        template_cwt = np.load(self.image_path / 'template.npy', mmap_mode='r')
+        template_cwt = torch.tensor(template_cwt).to(dtype=torch.float32)
+        return template, template_cwt
 
 
     def __getitem__(self, idx):
         img_n, row = idx // self.dim + 1, idx % self.dim
 
-        template = np.load(self.template_path)
-        template = np.pad(template,(0, self.template_len - len(template)), constant_values = np.mean(template), mode='constant')
 
         labels = None
 
         if self.groundtruth:
             labels = np.load(self.labels_path)[row, img_n-1]
 
-        img = self.image(str(img_n).zfill(3))
+        signal = self.image(str(img_n).zfill(3), row)
 
-        signal = img[:,row,:]
-
+        template = self.load_template()
         if self.groundtruth:
-            return (torch.tensor(signal).to(dtype=torch.float32),
-                    torch.tensor(template).to(dtype=torch.float32),
-                    torch.tensor(labels).to(dtype=torch.float32)
+            return (
+                signal,
+                template,
+                torch.tensor(labels).to(dtype=torch.float32)
                 )
         else:
             return (
-                torch.tensor(signal).to(dtype=torch.float32),
-                torch.tensor(template).to(dtype=torch.float32)
+                signal,
+                template,
             )
 
 class NeuroStreakConcatDatasetOffline(Dataset):

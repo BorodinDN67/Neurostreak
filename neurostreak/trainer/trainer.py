@@ -38,8 +38,16 @@ class TrainerNeuroStreak:
 
             for batch in train_dataloader:
                 signal, template, target = batch
-                signal = signal.to(device)
-                template = template.to(device)
+                if isinstance(signal, list):
+                    signal = list(map(lambda x: x.to(device), signal))
+                else:
+                    signal = signal.to(device)
+
+                if isinstance(template, list):
+                    template = list(map(lambda x: x.to(device), template))
+                else:
+                    template = template.to(device)
+
                 target = target.to(device).unsqueeze(-1)
 
                 res = model(signal = signal, template = template)

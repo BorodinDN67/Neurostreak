@@ -3,12 +3,10 @@ from pathlib import Path
 import numpy as np
 import tifffile
 import ptwt
-import matplotlib.pyplot as plt
 import torch
-import time
 
 CURRENT_ROOT = Path(__file__).resolve()
-PROJECT_ROOT = CURRENT_ROOT.parent.parent.parent
+PROJECT_ROOT = CURRENT_ROOT.parent.parent
 CONFIG_PATH = PROJECT_ROOT /  Path('src/config/config.yaml')
 CONFIG_TRAIN = PROJECT_ROOT /  Path('src/config/config_train.yaml')
 #Пожалуйста, пока что важно в порядке возрастания их заполнять ((
@@ -28,21 +26,20 @@ step = 1
 def main():
 
     for path in DATASET_PATHS:
-        path = path / 'data'
         print()
         print(f'{path} in progress..')
-        dirname = path.parts[-2] + '_' + 'cwt_offline'
+        dirname = path.parts[-1] + '_' + 'cwt_offline'
         save_path = SAVE_PATH / dirname
         save_path.mkdir(parents=True, exist_ok=True)
 
-        for file in path.glob("*.tif"):
-            filename = file.stem.zfill(3)
 
-            tif = tifffile.imread(file)
-            tif = torch.from_numpy(tif).float()
-            img, f = ptwt.cwt(tif, scales = np.arange(1, max_amp, step), wavelet = wavelet)
-            img = img.to(dtype=torch.float16)
-            torch.save(img, save_path / f'{filename}.pt')
+        filename = 'template'
+        temp = np.load(path / 'template.npy')
+        temp = np.pad(temp, (0, 1024 - len(temp)), constant_values=np.mean(temp),  mode='constant')
+        temp = torch.from_numpy(temp).float()
+        img, f = ptwt.cwt(temp, scales = np.arange(1, max_amp, step), wavelet = wavelet)
+        img = img.to(dtype=torch.float16)
+        np.save(save_path / f'{filename}.npy', img.numpy())
 
 
 if __name__ == "__main__":
