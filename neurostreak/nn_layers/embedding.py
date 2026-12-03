@@ -2,7 +2,8 @@ import torch.nn as nn
 import torch
 import numpy as np
 import ptwt
-
+from scipy.special import eval_hermite
+import torch.nn.functional as F
 
 #Блок, отвечающий за спектральный анализ входных данных.
 class SpectralEmbeddingBlock(nn.Module):
@@ -190,8 +191,42 @@ class DiffusionEmbedding(nn.Module):
         pass
 
 
+class FastHermiteGaussBlock(nn.Module):
+    def __init__(
+        self,
+        n_mode: int,
+        window_size: int,
+        sigma_scale: float,
+        step: int = 1,
+    ):
+        super().__init__()
+        self.n_mode = n_mode
+        self.window_size = window_size
+        self.sigma_scale = sigma_scale
+        self.step = step
 
-#StreakNet //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        #считаем матрицу базисных функций
+        x = np.linspace(-1, 1, self.window_size)
+        sigma = self.sigma_scale * 2.0
+        gauss = np.exp(-(x ** 2) / (2.0 * sigma ** 2))
+        basis = np.empty((self.n_mode + 1, self.window_size), dtype=np.float64)
+        for n in range(n_mode + 1):
+            Hn = eval_hermite(n, x / sigma)  # полином Эрмита (физическая нормировка)
+            psi = Hn * gauss
+            norm = np.linalg.norm(psi)
+            psi = psi / norm
+            basis[n] = psi
+
+        self.basis_matrix = torch.from_numpy(basis).to(dtype = torch.float64)
+
+    def forward(self, signal: torch.Tensor):
+        frames = signal.unfold(dimension= -1, size =self.window_size, step= self.step)
+        # frames = frames.transpose(1, 2)
+        features = frames @ self.basis_matrix.T
+        return features
+
+    #StreakNet //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 class FDEmbeddingBlock(nn.Module):
     def __init__(self, width=1.0, act='silu', export=False):
         super(FDEmbeddingBlock, self).__init__()

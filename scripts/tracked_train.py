@@ -7,7 +7,7 @@ from src.config.config import Config, flatten_dict
 from pathlib import Path
 from torch.utils.data import DataLoader, ConcatDataset
 from pathlib import Path
-from torch.optim.lr_scheduler import StepLR
+from torch.optim.lr_scheduler import StepLR, CosineAnnealingLR, ReduceLROnPlateau
 from torch.utils.data import random_split
 from loguru import logger
 from src.config.config import Config
@@ -20,7 +20,7 @@ from torch import nn
 
 CURRENT_ROOT = Path(__file__).resolve()
 PROJECT_ROOT = CURRENT_ROOT.parent.parent
-CONFIG_PATH = PROJECT_ROOT /  Path('src/config/config.yaml')
+CONFIG_PATH = PROJECT_ROOT /  Path('src/config/config_0_0_2.yaml')
 CONFIG_TRAIN = PROJECT_ROOT /  Path('src/config/config_train.yaml')
 #Пожалуйста, пока что важно в порядке возрастания их заполнять ((
 DATASET_PATHS =[
@@ -62,11 +62,7 @@ def tracked_train():
 
         #Получение основных объектов и модели
         model = config.get_model_from_config().to('cuda')
-        offline = config.embedding['offline']
-        if offline:
-            dataset = NeuroStreakConcatDatasetOffline(root_dirs= DATASET_PATHS, root_cwt_dir= DATASET_CWT_PATHS)
-        else:
-            dataset = NeuroStreakConcatDataset(root_dirs = DATASET_PATHS)
+        dataset = NeuroStreakConcatDataset(root_dirs = DATASET_PATHS)
 
         train_dataloader, validation_dataloader, test_dataloader = split_dataset(
             dataset=dataset,
@@ -84,7 +80,7 @@ def tracked_train():
 
         loss = nn.BCEWithLogitsLoss(pos_weight=pos_weights)
         optimizer = config.get_optimizer_from_config(optim.Adam, model)
-        scheduler = config.get_scheduler_from_config(StepLR, optimizer)
+        scheduler = config.get_scheduler_from_config(CosineAnnealingLR, optimizer)
         trainer = config.get_trainer_from_config(TrainerNeuroStreak)
 
         #Очевидный запуск обучения

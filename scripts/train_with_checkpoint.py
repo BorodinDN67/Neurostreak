@@ -34,6 +34,13 @@ DATASET_PATHS =[
 ]
 CONFIG_DATA_PATH = PROJECT_ROOT / 'data'
 
+DATASET_CWT_PATHS= [
+    Path('C:\\Users\\supervisor.LTCPC-280426-01\\PycharmProjects\\NeuroStreak\\data\\CWT_OFFLINE') / 'clean_water_10m_cwt_offline',
+    Path('C:\\Users\\supervisor.LTCPC-280426-01\\PycharmProjects\\NeuroStreak\\data\\CWT_OFFLINE') / 'clean_water_13m_cwt_offline',
+    Path('C:\\Users\\supervisor.LTCPC-280426-01\\PycharmProjects\\NeuroStreak\\data\\CWT_OFFLINE') / 'clean_water_15m_cwt_offline',
+    Path('C:\\Users\\supervisor.LTCPC-280426-01\\PycharmProjects\\NeuroStreak\\data\\CWT_OFFLINE') / 'clean_water_20m_cwt_offline',
+]
+
 
 rndm = 8810002
 random.seed(rndm)

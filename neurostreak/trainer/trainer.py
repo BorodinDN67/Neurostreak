@@ -232,8 +232,12 @@ class TrainerNeuroStreak:
         if torch.cuda.is_available():
             checkpoint['rng_cuda'] = torch.cuda.get_rng_state()
 
-        # mlflow.log_artifact(str(full_path), artifact_path="checkpoints")
         mlflow.pytorch.log_state_dict(checkpoint, artifact_path=f"checkpoints/epoch_{epoch:03d}")
+        mlflow.pytorch.log_model(
+            model,
+            f"epoch_{epoch:03d}",
+            serialization_format='pickle'
+        )
 
 
     def validation(self, val_loader, model, threshold=0.5, epoch = None):
@@ -244,9 +248,17 @@ class TrainerNeuroStreak:
 
         with torch.no_grad():
             for signal, template, label in val_loader:
-                signal = signal.to('cuda')
-                template = template.to('cuda')
-                label = label.to('cuda')
+                if isinstance(signal, list):
+                    signal = list(map(lambda x: x.to('cuda'), signal))
+                else:
+                    signal = signal.to('cuda')
+
+                if isinstance(template, list):
+                    template = list(map(lambda x: x.to('cuda'), template))
+                else:
+                    template = template.to('cuda')
+
+                target = target.to('cuda').unsqueeze(-1)
 
                 output = torch.sigmoid(model(signal, template))
 

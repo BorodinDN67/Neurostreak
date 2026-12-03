@@ -3,7 +3,7 @@ import yaml
 import mlflow
 
 from neurostreak.model import NeurostreakArch
-from neurostreak.model import NeuroStreakHead, NeuroStreakBackbone, NeuroStreakEmbedding, NeuroStreakEmbeddingGPU
+from neurostreak.model import NeuroStreakHead, NeuroStreakBackbone, NeuroStreakEmbedding, NeuroStreakEmbeddingGPU, NeuroStreakEmbeddingGH
 from torch.utils.data import DataLoader
 
 
@@ -41,33 +41,45 @@ class Config:
         if self.config is None:
             print('Пожалуйста, загрузите модель с помощью метода load данного объекта')
             return None
-        head = NeuroStreakHead(
-            spectral_dim = self.head['spectral_dim'],
-            wavelet_dim  = self.head['wavelet_dim'],
-            embedding_dim = self.head['embedding_dim'],
-        )
 
-        backbone = NeuroStreakBackbone(
-            hidden_dim = self.backbone['hidden_dim'],
-            num_heads=self.backbone['num_heads'],
-            depth=self.backbone['depth'],
-        )
+        if self.config['name']  == 'NeuroStreak_0.0.1':
+            head = NeuroStreakHead(
+                spectral_dim = self.head['spectral_dim'],
+                wavelet_dim  = self.head['wavelet_dim'],
+                embedding_dim = self.head['embedding_dim'],
+            )
 
+            backbone = NeuroStreakBackbone(
+                hidden_dim = self.backbone['hidden_dim'],
+                num_heads=self.backbone['num_heads'],
+                depth=self.backbone['depth'],
+            )
 
+            embedding = NeuroStreakEmbeddingGPU(
+                max_amp= self.embedding['max_amp'],
+                step = self.embedding['step'],
+                wavelet = self.embedding['wavelet'],
+                offline = self.embedding['offline']
+            )
+        if self.config['name'] == 'NeuroStreak_0.0.2':
+            head = NeuroStreakHead(
+                spectral_dim=self.head['spectral_dim'],
+                wavelet_dim=self.head['wavelet_dim'],
+                embedding_dim=self.head['embedding_dim'],
+            )
 
+            backbone = NeuroStreakBackbone(
+                hidden_dim=self.backbone['hidden_dim'],
+                num_heads=self.backbone['num_heads'],
+                depth=self.backbone['depth'],
+            )
 
-        embedding = NeuroStreakEmbeddingGPU(
-            max_amp= self.embedding['max_amp'],
-            step = self.embedding['step'],
-            wavelet = self.embedding['wavelet'],
-            offline = self.embedding['offline']
-        )
-        # embedding = NeuroStreakEmbeddingGPU(
-        #     wavelet= self.embedding['wavelet'],
-        #     mu = self.embedding['mu'],
-        #     fs = float(self.embedding['fs']),
-        #     nv = self.embedding['nv']
-        # )
+            embedding = NeuroStreakEmbeddingGH(
+                window_size=self.embedding['window_size'],
+                step=self.embedding['step'],
+                n_mode=self.embedding['n_mode'],
+                sigma_scale=self.embedding['sigma_scale']
+            )
 
         model = NeurostreakArch(head = head,backbone =  backbone,embedding =  embedding,config =  self.config)
         return model
@@ -96,7 +108,7 @@ class Config:
         return optimizer(model.parameters(), lr = float(self.lr))
 
     def get_scheduler_from_config(self, scheduler, optimizer):
-        return scheduler(optimizer, gamma = float(self.gamma), step_size = int(self.step_size))
+        return scheduler(optimizer, T_max = float(self.T_max), eta_min = float(self.eta_min))
 
     def get_trainer_from_config(self, trainer, start_epoch = 0, global_step = 0):
         return trainer(self.epochs, start_epoch = start_epoch, global_step = global_step)

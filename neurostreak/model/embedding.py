@@ -9,7 +9,7 @@ import torch
 from loguru import logger
 
 
-from ..nn_layers import FDEmbeddingBlock, WaveletAmplitudeEmbeddingBlock, WaveletEmbeddingBlockGPU
+from ..nn_layers import FDEmbeddingBlock, WaveletAmplitudeEmbeddingBlock, WaveletEmbeddingBlockGPU, FastHermiteGaussBlock
 
 
 class NeuroStreakEmbedding(nn.Module):
@@ -85,3 +85,29 @@ class StreakNetEmbedding(nn.Module):
         return  torch.concat([signal_embedding, template_embedding], dim=1)
 
 
+class NeuroStreakEmbeddingGH(nn.Module):
+    def __init__(
+            self,
+            window_size=64,
+            step = 1,
+            n_mode = 7,
+            sigma_scale = 0.25,
+            width: float = 1.0,
+            act: str = 'silu',
+    ):
+        super().__init__()
+
+        self.spectral_embedding_block = FDEmbeddingBlock(width=width, act=act)
+        self.hermite_gauss_embedding_block = FastHermiteGaussBlock(window_size=window_size, step=step, n_mode=n_mode,
+                                                                          sigma_scale=sigma_scale)
+
+    def forward(self, template, signal):
+        spectral_signal = self.spectral_embedding_block(signal)
+        spectral_template = self.spectral_embedding_block(template)
+
+        gh_signal = self.hermite_gauss_embedding_block(signal)
+        gh_template = self.hermite_gauss_embedding_block(template)
+
+        return spectral_signal, spectral_template, gh_signal, gh_template
+
+        return spectral_signal, spectral_template, wavelet_signal, wavelet_template

@@ -1,0 +1,17 @@
+name: 'NeuroStreak_0.0.2'
+
+head:
+  spectral_dim: 64
+  wavelet_dim: 784
+  embedding_dim: 128
+
+backbone:
+  hidden_dim: 32
+  num_heads: 8
+  depth: 8
+
+embedding:
+  window_size: 64
+  step: 1
+  n_mode: 7
+  sigma_scale: 0.25
