@@ -217,13 +217,12 @@ class FastHermiteGaussBlock(nn.Module):
             psi = psi / norm
             basis[n] = psi
 
-        self.basis_matrix = torch.from_numpy(basis).to(dtype = torch.float64)
+        self.basis_matrix = torch.from_numpy(basis).to(dtype = torch.float32, device='cuda')
 
     def forward(self, signal: torch.Tensor):
-        frames = signal.unfold(dimension= -1, size =self.window_size, step= self.step)
-        # frames = frames.transpose(1, 2)
+        frames = signal.unfold(dimension= -1, size =self.window_size, step= self.step).to(dtype = torch.float32)
         features = frames @ self.basis_matrix.T
-        return features
+        return features.transpose(-1, -2)
 
     #StreakNet //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

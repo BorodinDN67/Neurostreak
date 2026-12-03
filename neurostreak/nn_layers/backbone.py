@@ -76,7 +76,41 @@ class SpectralAttentionBlock(nn.Module):
             signal_view = signal_view + attention_out
         return template_view, signal_view
 
+class GHAttentionBlock(nn.Module):
+    def __init__(self, hidden_dim, num_heads, depth ):
+        super().__init__()
 
+        self.convolution = nn.Sequential(
+            nn.Conv2d(in_channels = 1, out_channels = hidden_dim // 4, kernel_size = (1, 7), padding=(0,3), stride = (1,3)),
+            nn.ReLU(inplace = True),
+            nn.MaxPool2d(kernel_size = 2, stride = 2),
+
+            nn.Conv2d(in_channels = hidden_dim// 4, out_channels = hidden_dim // 2, kernel_size = (1, 3), padding=(0,1), stride = (1,2)),
+            nn.ReLU(inplace = True),
+            nn.MaxPool2d(kernel_size = (2,1), stride = 1),
+        )
+        self.embedding_projection = nn.Linear(in_features = 1, out_features = 1)
+
+        self.cross_attention = nn.ModuleList([
+            CrossAttention(num_heads=num_heads, embed_dim = 48)
+        for _ in range(depth)
+        ])
+
+    def forward(self, embedding_template, embedding_signal):
+
+        template_conv = self.convolution(embedding_template)
+        signal_conv = self.convolution(embedding_signal)
+        tmp = torch.flatten(template_conv, start_dim = -3, end_dim=-2).transpose(1, 2)
+        signal = torch.flatten(signal_conv, start_dim = -3, end_dim=-2).transpose(1, 2)
+        # print(signal_conv.shape)
+        # print(signal.shape)
+
+
+        for layer in self.cross_attention:
+            attention_out = layer(template=tmp, signal=signal)
+            signal = signal + attention_out
+
+        return tmp, signal
 
 
 

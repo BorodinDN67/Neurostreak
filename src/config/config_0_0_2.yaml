@@ -2,7 +2,7 @@ name: 'NeuroStreak_0.0.2'
 
 head:
   spectral_dim: 64
-  wavelet_dim: 784
+  wavelet_dim: 48
   embedding_dim: 128
 
 backbone:

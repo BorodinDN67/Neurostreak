@@ -2,7 +2,7 @@ import pathlib
 import yaml
 import mlflow
 
-from neurostreak.model import NeurostreakArch
+from neurostreak.model import NeurostreakArch, NeuroStreakBackboneGH
 from neurostreak.model import NeuroStreakHead, NeuroStreakBackbone, NeuroStreakEmbedding, NeuroStreakEmbeddingGPU, NeuroStreakEmbeddingGH
 from torch.utils.data import DataLoader
 
@@ -68,7 +68,7 @@ class Config:
                 embedding_dim=self.head['embedding_dim'],
             )
 
-            backbone = NeuroStreakBackbone(
+            backbone = NeuroStreakBackboneGH(
                 hidden_dim=self.backbone['hidden_dim'],
                 num_heads=self.backbone['num_heads'],
                 depth=self.backbone['depth'],

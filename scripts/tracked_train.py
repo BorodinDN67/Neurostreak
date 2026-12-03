@@ -55,7 +55,7 @@ def tracked_train():
     train_config = config.train_config
     model_config = config.config
 
-    mlflow.set_experiment("NeuroStreak_FFT_&_CWT_1_0")
+    mlflow.set_experiment("NeuroStreak_FFT_&_GH")
     with mlflow.start_run(run_name=config.exp_name):
         mlflow.log_params(flatten_dict(train_config))
         mlflow.log_params(flatten_dict(model_config))

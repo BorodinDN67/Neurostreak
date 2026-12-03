@@ -248,17 +248,9 @@ class TrainerNeuroStreak:
 
         with torch.no_grad():
             for signal, template, label in val_loader:
-                if isinstance(signal, list):
-                    signal = list(map(lambda x: x.to('cuda'), signal))
-                else:
-                    signal = signal.to('cuda')
-
-                if isinstance(template, list):
-                    template = list(map(lambda x: x.to('cuda'), template))
-                else:
-                    template = template.to('cuda')
-
-                target = target.to('cuda').unsqueeze(-1)
+                signal = signal.to('cuda')
+                template = template.to('cuda')
+                label = label.to('cuda').unsqueeze(-1)
 
                 output = torch.sigmoid(model(signal, template))
 

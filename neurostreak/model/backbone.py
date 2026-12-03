@@ -4,7 +4,7 @@ import copy
 
 
 
-from ..nn_layers import WaveletAttentionBlock, DBCAttentionLayer, SpectralAttentionBlock
+from ..nn_layers import WaveletAttentionBlock, DBCAttentionLayer, SpectralAttentionBlock, GHAttentionBlock
 # Данные из фурье - > кросс атеншн между собой
 # Данные из вейвлет -> кросс атенншн между собой
 # осмысление и принятие решения происходит в голове
@@ -37,6 +37,35 @@ class NeuroStreakBackbone(nn.Module):
         template_spctrl_bkbn, signal_spctrl_bkbn = self.signal_attention_block(embedding_signal = spectral_signal,embedding_template = spectral_template)
 
         return template_wvlt_bkbn, signal_wvlt_bkbn, template_spctrl_bkbn, signal_spctrl_bkbn
+
+class NeuroStreakBackboneGH(nn.Module):
+    def __init__(
+            self,
+            hidden_dim: int,
+            num_heads: int,
+            depth: int,
+
+    ):
+        super().__init__()
+        self.gh_attention_block = GHAttentionBlock(
+            hidden_dim,
+            num_heads,
+            depth,
+        )
+
+        self.signal_attention_block = SpectralAttentionBlock(
+            num_heads=num_heads,
+            embed_dim=64,
+            depth=depth,
+        )
+
+    def forward(self, spectral_signal, spectral_template, wavelet_signal, wavelet_template):
+
+
+        template_gh_bkbn, signal_gh_bkbn = self.gh_attention_block(embedding_signal = wavelet_signal.unsqueeze(1),embedding_template = wavelet_template.unsqueeze(1))
+        template_spctrl_bkbn, signal_spctrl_bkbn = self.signal_attention_block(embedding_signal = spectral_signal,embedding_template = spectral_template)
+
+        return template_gh_bkbn, signal_gh_bkbn, template_spctrl_bkbn, signal_spctrl_bkbn
 
 class StreakNetDBCAttention(nn.Module):
     def __init__(self, width: float = 1.00, depth: float = 1.00, dropout: float = 0.4, act: str = 'silu'):
